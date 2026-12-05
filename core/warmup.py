@@ -37,7 +37,18 @@ def count_terrain(world: DesertMap) -> Dict[str, int]:
       - add 1 to that letter's count in a dict
     """
     # YOUR CODE HERE
-    raise NotImplementedError("count_terrain() not implemented yet")
+    counts = {}
+
+    for r in range(world.rows):
+        for c in range(world.cols):
+            letter = world.terrain((r, c))
+
+            if letter not in counts:
+                counts[letter] = 0
+
+            counts[letter] += 1
+
+    return counts
 
 
 def cheapest_neighbour(world: DesertMap, cell: Cell) -> Optional[Cell]:
@@ -51,4 +62,11 @@ def cheapest_neighbour(world: DesertMap, cell: Cell) -> Optional[Cell]:
         or world.cost(n) < world.cost(best)   (strictly smaller keeps the first on ties)
     """
     # YOUR CODE HERE
-    raise NotImplementedError("cheapest_neighbour() not implemented yet")
+    best = None
+
+    for n in world.neighbors(cell):
+        if best is None or world.cost(n) < world.cost(best):
+            best = n
+
+    return best
+   

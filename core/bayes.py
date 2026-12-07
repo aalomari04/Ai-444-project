@@ -29,7 +29,6 @@ Demo:  python main.py --id YOUR_ID --phase bayes
 """
 
 from __future__ import annotations
-
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 from world.desert_map import Cell

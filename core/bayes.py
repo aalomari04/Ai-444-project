@@ -41,21 +41,29 @@ def normalize(weights: Dict[Cell, float]) -> Belief:
     """Divide every weight by the total so the values sum to 1.
     Raise ValueError if the total is 0."""
     # YOUR CODE HERE
-    raise NotImplementedError("normalize() not implemented yet")
-
+    total = sum(weights.values())
+    if total == 0:
+        raise ValueError("weights sum to 0")
+    return {cell: w / total for cell, w in weights.items()}
 
 def update_after_miss(belief: Belief, cell: Cell, p_detect: float) -> Belief:
-    """New belief after scanning `cell` and seeing nothing (formula above).
+    """New belief after scanning cell and seeing nothing (formula above).
     Return a NEW dict; the input dict must not change."""
     # YOUR CODE HERE
-    raise NotImplementedError("update_after_miss() not implemented yet")
-
+    b_cell = belief.get(cell, 0.0)
+    p_miss = 1 - b_cell * p_detect
+    new = {}
+    for x, b in belief.items():
+        if x == cell:
+            new[x] = b * (1 - p_detect) / p_miss
+        else:
+            new[x] = b / p_miss
+    return new
 
 def detection_chance(belief: Belief, cell: Cell, p_detect: float) -> float:
-    """P(the next scan of `cell` finds the hiker) = belief[cell] * d(cell)."""
+    """P(the next scan of cell finds the hiker) = belief[cell] * d(cell)."""
     # YOUR CODE HERE
-    raise NotImplementedError("detection_chance() not implemented yet")
-
+    return belief.get(cell, 0.0) * p_detect
 
 def choose_search_cell(belief: Belief,
                        p_detect_of: Callable[[Cell], float],
@@ -69,8 +77,14 @@ def choose_search_cell(belief: Belief,
     cell tuple, so results are reproducible. Return None if there are no candidates.
     """
     # YOUR CODE HERE
-    raise NotImplementedError("choose_search_cell() not implemented yet")
-
+    best = None
+    best_score = None
+    for c in sorted(candidates):
+        score = detection_chance(belief, c, p_detect_of(c)) / (1 + travel_cost(c))
+        if best is None or score > best_score:
+            best = c
+            best_score = score
+    return best
 
 # ---------------------------------------------------------------- PROVIDED
 def most_likely(belief: Belief, k: int = 5) -> List[Tuple[Cell, float]]:

@@ -1,32 +1,6 @@
 """
 PHASE 2 - Logic (20 points)
 SE 444 Course Project: Desert Rescue Drone
-
-The drone cannot see sandstorms. It only has a dust sensor:
-    "dust here"     at least one neighbouring cell is a sandstorm
-    "no dust here"  no neighbouring cell is a sandstorm
-
-The drone keeps a Knowledge Base (KB) of propositional symbols and Horn rules,
-and uses FORWARD CHAINING to prove which cells are safe and which are storms.
-
-Symbols are strings built with sym():
-    sym("Safe", (2, 3))    -> "Safe_2_3"     cell (2,3) has no sandstorm
-    sym("Storm", (2, 3))   -> "Storm_2_3"    cell (2,3) is a sandstorm
-    sym("Dust", (2, 3))    -> "Dust_2_3"     dust was sensed at (2,3)
-    sym("NoDust", (2, 3))  -> "NoDust_2_3"   no dust was sensed at (2,3)
-
-A Horn rule is (premises, conclusion):  all premises true  =>  conclusion true.
-    Rule(frozenset({"NoDust_2_3"}), "Safe_2_4")
-
-You implement:
-    KnowledgeBase.tell_fact(symbol)
-    KnowledgeBase.tell_rule(premises, conclusion)
-    KnowledgeBase.forward_chain()        -> set of NEW symbols proved
-    KnowledgeBase.ask(symbol)            -> True if the KB proves it
-    percept_rules(cell, dust, neighbors) -> facts and rules for one dust reading
-
-Test:  python main.py --test logic
-Demo:  python main.py --id YOUR_ID --phase logic
 """
 
 from __future__ import annotations
@@ -63,69 +37,59 @@ class KnowledgeBase:
 
     def tell_fact(self, symbol: str) -> None:
         """Add a known-true symbol."""
-        # YOUR CODE HERE
-        raise NotImplementedError("tell_fact() not implemented yet")
+        self.facts.add(symbol)
 
     def tell_rule(self, premises: Iterable[str], conclusion: str) -> None:
-        """Add the Horn rule  premises => conclusion.
-        Do not store the same rule twice."""
-        # YOUR CODE HERE
-        raise NotImplementedError("tell_rule() not implemented yet")
+        """Add the Horn rule premises => conclusion. Do not store the same rule twice."""
+        rule = Rule(frozenset(premises), conclusion)
+        if rule not in self.rules:
+            self.rules.append(rule)
 
     def forward_chain(self) -> Set[str]:
-        """Apply rules until nothing new can be proved.
-
-        Return the set of symbols that were NEW (not in self.facts before the call),
-        and add them to self.facts.
-
-        Simple method (full marks): loop over all rules; whenever every premise is in
-        self.facts and the conclusion is not, add the conclusion. Repeat until a full
-        pass adds nothing.
-
-        Faster method (the agenda algorithm from the lecture): keep, for each rule, a
-        count of premises not yet proved; pop symbols from an agenda and decrement.
-        """
-        # YOUR CODE HERE
-        raise NotImplementedError("forward_chain() not implemented yet")
+        """Apply rules until nothing new can be proved. Return the NEW symbols."""
+        new = set()
+        changed = True
+        while changed:
+            changed = False
+            for rule in self.rules:
+                if rule.premises <= self.facts and rule.conclusion not in self.facts:
+                    self.facts.add(rule.conclusion)
+                    new.add(rule.conclusion)
+                    changed = True
+        return new
 
     def ask(self, symbol: str) -> bool:
-        """True if the KB proves `symbol` (run forward chaining first)."""
-        # YOUR CODE HERE
-        raise NotImplementedError("ask() not implemented yet")
+        """True if the KB proves symbol (run forward chaining first)."""
+        self.forward_chain()
+        return symbol in self.facts
 
 
 # ---------------------------------------------------------------- PERCEPTS
 def percept_rules(cell: Cell, dust: bool,
                   neighbors: List[Cell]) -> Tuple[List[str], List[Rule]]:
-    """Turn one dust reading into facts and Horn rules.
-
-    The drone is at `cell` (so `cell` is safe: the drone survived there).
-    `neighbors` are the passable neighbours of `cell`.
-
-    Return (facts, rules):
-
-      facts always contain  Safe_cell
-      if no dust:  facts also contain NoDust_cell, and for every neighbour n a rule
-                       NoDust_cell => Safe_n
-      if dust:     facts also contain Dust_cell, and for every neighbour n a rule
-                       Dust_cell ∧ Safe_m (for every OTHER neighbour m) => Storm_n
-                   ("there is dust, all the others are safe, so it must be n")
-
-    Example: cell (1,1), dust, neighbours [(0,1), (1,2)]
-        facts = ["Safe_1_1", "Dust_1_1"]
-        rules = [Rule({"Dust_1_1", "Safe_1_2"}, "Storm_0_1"),
-                 Rule({"Dust_1_1", "Safe_0_1"}, "Storm_1_2")]
-    """
-    # YOUR CODE HERE
-    raise NotImplementedError("percept_rules() not implemented yet")
+    """Turn one dust reading into facts and Horn rules."""
+    facts = [sym("Safe", cell)]
+    rules = []
+    if not dust:
+        no_dust = sym("NoDust", cell)
+        facts.append(no_dust)
+        for n in neighbors:
+            rules.append(Rule(frozenset({no_dust}), sym("Safe", n)))
+    else:
+        dust_sym = sym("Dust", cell)
+        facts.append(dust_sym)
+        for n in neighbors:
+            premises = {dust_sym}
+            for m in neighbors:
+                if m != n:
+                    premises.add(sym("Safe", m))
+            rules.append(Rule(frozenset(premises), sym("Storm", n)))
+    return facts, rules
 
 
 # ---------------------------------------------------------------- PROVIDED
 class SafetyMap:
-    """What the drone has proved about sandstorms. PROVIDED - uses your KB.
-
-    Call record_visit() every time the drone enters a cell.
-    """
+    """What the drone has proved about sandstorms. PROVIDED - uses your KB."""
 
     def __init__(self, world: DesertMap):
         self.world = world

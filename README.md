@@ -1,3 +1,5 @@
+**Video (YouTube, unlisted):** https://youtu.be/bWPjO6EPBYA
+
 # Desert Rescue Drone — SE 444 Course Project (Fall 2026)
 
 ![A rescue drone scans the dunes of the Empty Quarter while a sandstorm approaches](docs/images/hero.jpg)
